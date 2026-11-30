@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:#060606;color:#F1EFE8;font:15px/1.5 Inter,system-ui,sans-serif;display:grid;grid-template-columns:minmax(380px,460px) 1fr;overflow:hidden}
 h1,h2,h3,p{margin:0}
@@ -606,7 +607,7 @@ var TABS=[['you','You',function(){return '<h2>Who you are</h2>'+fld('name','Your
   ['work','Projects',function(){return '<h2>Things you have built</h2><p class="hint">Three to six is right. Labs from this course count. Each card gets its own generated artwork from its name, and the row slides sideways as people scroll.</p><div class="row"><button class="t" id="ghpull">Pull my public GitHub repos</button><span class="msg" id="ghmsg"></span></div>'+fld('workLine','Headline for this section (optional)','text','Things I have built.')+rep('projects',REPNAME.projects[0],REPS.projects,REPNAME.projects[1])}],
   ['write','Writing',function(){var src='<option value="cap">My capstone</option>';(st.projects||[]).forEach(function(p,i){if(p.title)src+='<option value="'+i+'">Project: '+esc(p.title)+'</option>'});
     return '<h2>Draft a post with AI</h2><div class="note">The model writes a first draft from what you give it: your fields on the other tabs, your private notes, and code you paste. You are the author. Read every sentence and check every number against your notebook before you publish.</div>'+
-    '<div class="g2"><label>Class API key<input type="password" id="key" autocomplete="off" placeholder="sk-ant-..." value="'+esc(KEYV)+'"></label><label>Model<select id="model">'+[['claude-opus-5-5','Opus 5.5: strongest writer (default)'],['claude-fable-5-2','Fable 5.2: most capable, costs most'],['claude-sonnet-5-5','Sonnet 5.5: fast and cheaper'],['claude-haiku-5-5','Haiku 5.5: cheapest']].map(function(o){return '<option value="'+o[0]+'"'+(MODEL===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label></div><p class="hint">The key lives only in this box while the page is open. It is not saved, and it is never written into the site you download.</p>'+
+    '<div class="g2">'+(AION?'<div class="note" style="align-self:end">Class AI is on. Nothing to paste.</div>':VAULT?'<label>Class passcode<span class="row" style="flex-wrap:nowrap"><input type="text" id="pass" autocomplete="off" placeholder="From your Canvas page"><button id="unlock">Unlock</button></span></label>':'<label>Class API key<input type="password" id="key" autocomplete="off" placeholder="sk-ant-..." value="'+esc(KEYV)+'"></label>')+'<label'+(VAULT?' hidden':'')+'>Model<select id="model">'+[['claude-opus-5-5','Opus 5.5: strongest writer (default)'],['claude-fable-5-2','Fable 5.2: most capable, costs most'],['claude-sonnet-5-5','Sonnet 5.5: fast and cheaper'],['claude-haiku-5-5','Haiku 5.5: cheapest']].map(function(o){return '<option value="'+o[0]+'"'+(MODEL===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label></div><p class="hint">'+(VAULT?'The class pays for these drafts. Use them for your own portfolio only.':'The key lives only in this box while the page is open. It is not saved, and it is never written into the site you download.')+'</p>'+
     '<label>Write about<select id="src">'+src+'</select></label><label>Code, output or notes to write from <small>Optional. Stays on your machine.</small><textarea id="ctx" placeholder="Paste the function that does the real work, a results table, or a few lines on what surprised you."></textarea></label>'+
     '<label style="flex-direction:row;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="readme"> Also read the README from the project\'s GitHub link, if it is public</label>'+
     '<div class="row"><button class="p" id="draft">Draft the post</button><button id="copyp">Copy the prompt instead</button></div><p class="msg" id="aimsg"></p>'+
@@ -615,7 +616,8 @@ var TABS=[['you','You',function(){return '<h2>Who you are</h2>'+fld('name','Your
     '<h2>Your posts</h2>'+fld('writeLine','Headline for this section (optional)','text','Notes from the work.')+rep('posts',REPNAME.posts[0],REPS.posts,REPNAME.posts[1])}],
   ['pub','Publish',function(){return '<h2>Ready check</h2><div id="checks"></div><h2>Put it on the internet (free, about five minutes)</h2><ol class="steps"><li>Press <b>Download my site</b> below. You get one file named <code>index.html</code>. That file is the whole site.</li><li>Sign in at <code>github.com</code>. Press the <b>+</b> at the top right, then <b>New repository</b>.</li><li>Name it <code>'+esc((st.links.github||'yourhandle').replace(/^@/,''))+'.github.io</code> using your exact handle. Set it to <b>Public</b>. Press <b>Create repository</b>.</li><li>On the next page press <b>uploading an existing file</b>, drag <code>index.html</code> in, and press <b>Commit changes</b>.</li><li>Open <b>Settings</b>, then <b>Pages</b>. Under Branch choose <b>main</b> and <b>/ (root)</b>, then <b>Save</b>.</li><li>Wait a minute or two, then open <code>https://'+esc((st.links.github||'yourhandle').replace(/^@/,''))+'.github.io</code>.</li></ol>'+
     '<div class="note">To change the site later, come back here, edit, download again, and upload the new <code>index.html</code> over the old one. Press <b>Save project file</b> so you can reopen your work on another computer.</div><div class="note w">Before you publish: every number on the site is one you produced, every link opens in a private window, and nothing on it is something you would not say in an interview.</div>'}]];
-var KEYV='',MODEL='claude-opus-5-5',cur='you';
+var VAULT='';/*VAULT_SLOT*/
+var KEYV='',MODEL='claude-opus-5-5',cur='you',AION=false;
 function draw(){var tb='',pn='';TABS.forEach(function(t){tb+='<button role="tab" data-tab="'+t[0]+'" aria-selected="'+(t[0]===cur)+'">'+t[1]+'</button>';pn+='<div class="pane'+(t[0]===cur?' on':'')+'" data-pane="'+t[0]+'">'+(t[0]===cur?t[2]():'')+'</div>'});
   $('#tabs').innerHTML=tb;$('#panes').innerHTML=pn;checks()}
 function keep(){var k=$('#key'),m=$('#model');if(k)KEYV=k.value;if(m)MODEL=m.value}
@@ -647,7 +649,9 @@ document.addEventListener('click',function(e){var t=e.target.closest('button');i
   else if(id==='draft')draft(t);
   else if(id==='copyp')copyPrompt();
   else if(id==='addp'){if(addPost($('#paste').value,true)){$('#paste').value='';redraw()}else say('aimsg','Nothing to add yet.')}
-  else if(id==='bioai')bioai(t)});
+  else if(id==='bioai')bioai(t)
+  else if(id==='unlock'){unlock($('#pass').value).then(function(ok){if(ok)redraw();else say('aimsg','That passcode did not work. Copy it from the Canvas page.')})}
+  else if(id==='su-test')suTest(t);else if(id==='su-build')suBuild(t)});
 function down(text,name,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
 function say(id,m){var el=$('#'+id);if(el)el.textContent=m}
 
@@ -680,7 +684,7 @@ function facts(extra){var v=$('#src').value,o=[],c=st.cap,ctx=$('#ctx').value.tr
     (c.arrows||[]).forEach(function(a){o.push('MODEL LINK: '+a.from+' feeds '+a.to+'. '+a.seam)});(c.nums||[]).forEach(function(x){o.push('NUMBER: '+x.value+' = '+x.label+'. '+x.note)})}
   else{var p=st.projects[+v]||{};[['Project',p.title],['Kind',p.kind],['Description',p.blurb],['Result',p.result],['Tools',p.tags],['Private notes',p.notes]].forEach(function(x){if(x[1])o.push(x[0].toUpperCase()+': '+x[1])})}
   if(ctx)o.push('CODE, OUTPUT OR NOTES FROM THE AUTHOR:\n'+ctx.slice(0,12000));if(extra)o.push('README FROM THE REPOSITORY:\n'+extra);return o.join('\n')}
-function call(system,user,max){var key=$('#key')?$('#key').value.trim():KEYV;if(!key)return Promise.reject(new Error('Paste the class key first, or use Copy the prompt.'));
+function call(system,user,max){var key=($('#key')?$('#key').value.trim():KEYV)||KEYV;if(!key)return Promise.reject(new Error(VAULT?'Enter the class passcode from Canvas on the Writing tab first.':'Paste the class key first, or use Copy the prompt.'));
   return fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:($('#model')?$('#model').value:MODEL).trim(),max_tokens:max||1500,system:system,messages:[{role:'user',content:user}]})})
     .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(r.status===401?'That key was not accepted.':r.status===429?'The class key is busy or out of credit. Wait a minute, or use Copy the prompt.':((j.error&&j.error.message)||'The request failed ('+r.status+').'));return (j.content||[]).filter(function(c){return c.type==='text'}).map(function(c){return c.text}).join('\n')})})}
 function addPost(txt,ai){txt=String(txt||'').trim();if(!txt)return false;var t=/^TITLE:\s*(.+)$/mi.exec(txt),d=/^DEK:\s*(.+)$/mi.exec(txt),i=txt.indexOf('\n---'),body=i>=0?txt.slice(i+4):txt.replace(/^TITLE:.*$/mi,'').replace(/^DEK:.*$/mi,'');
@@ -692,7 +696,29 @@ function copyPrompt(){var v=$('#src').value,rp=$('#readme').checked?readme(v==='
 function bioai(btn){if(!st.bio){say('biomsg','Write a rough version first.');return}btn.disabled=true;say('biomsg','Working...');
   call('Tighten this portfolio bio. Keep every fact and add none. First person. Three to five sentences, plain words, no hype, no em dashes, no emojis. Reply with the bio only.',st.bio,500).then(function(t){t=t.trim();if(t&&confirm('Replace your bio with this?\n\n'+t)){st.bio=t;changed();redraw()}say('biomsg','')}).catch(function(e){say('biomsg',/Failed to fetch/i.test(e.message)?'Could not reach the model.':e.message.replace('or use Copy the prompt.','on the Writing tab.'))}).then(function(){var b=$('#bioai');if(b)b.disabled=false})}
 
-st=load();draw();preview(true);
+/* ---------- class key vault: the page holds only ciphertext; the passcode travels in the Canvas link */
+function b64(buf){var b=new Uint8Array(buf),o='';for(var i=0;i<b.length;i++)o+=String.fromCharCode(b[i]);return btoa(o)}
+function unb(str){var s2=atob(str),u=new Uint8Array(s2.length);for(var i=0;i<s2.length;i++)u[i]=s2.charCodeAt(i);return u}
+function norm(p){try{p=decodeURIComponent(p)}catch(e){}return String(p||'').trim().toLowerCase()}
+function dkey(pass,salt){var en=new TextEncoder();return crypto.subtle.importKey('raw',en.encode(norm(pass)),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})}
+function lock(secret,pass){var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));return dkey(pass,salt).then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(secret))}).then(function(ct){return b64(salt)+'.'+b64(iv)+'.'+b64(ct)})}
+function unlock(pass){if(!VAULT||!norm(pass)||!window.crypto||!crypto.subtle)return Promise.resolve(false);var p=VAULT.split('.');
+  return dkey(pass,unb(p[0])).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb(p[1])},k,unb(p[2]))}).then(function(pt){var o=JSON.parse(new TextDecoder().decode(pt));KEYV=o.k;if(o.m)MODEL=o.m;AION=true;try{localStorage.setItem('pf-pass',norm(pass))}catch(e){}return true}).catch(function(){return false})}
+function setup(){var d=document.createElement('div');d.id='su';d.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.86);display:grid;place-items:center;padding:20px;overflow:auto';
+  d.innerHTML='<div style="width:min(560px,100%);background:#0B1418;border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:14px"><h1 style="font:600 22px Space Grotesk,sans-serif">Instructor setup</h1><p class="hint">This locks your API key inside the Studio so students never see or paste it. Everything on this screen happens in your browser. The key is not sent anywhere except to Anthropic when you press Test.</p><label>Anthropic API key<input type="password" id="su-key" autocomplete="off" placeholder="sk-ant-..."></label><label>Class passcode <small>Letters and numbers. It becomes the end of the link you post in Canvas.</small><input type="text" id="su-pass" value="adsa8035"></label><label>Model for the class<select id="su-model"><option value="claude-opus-5-5">Opus 5.5: strongest writer</option><option value="claude-fable-5-2">Fable 5.2: most capable, costs most</option><option value="claude-sonnet-5-5">Sonnet 5.5: fast and cheaper</option><option value="claude-haiku-5-5">Haiku 5.5: cheapest</option></select></label><div class="row"><button id="su-test">1. Test the key</button><button class="p" id="su-build">2. Download the locked Studio</button></div><p class="msg" id="su-msg"></p><div id="su-out"></div></div>';
+  document.body.appendChild(d)}
+function suTest(btn){var key=$('#su-key').value.trim();if(!key){say('su-msg','Paste the key first.');return}btn.disabled=true;say('su-msg','Asking the model for one word...');KEYV=key;MODEL=$('#su-model').value;
+  call('Reply with the single word: ready','Say it.',20).then(function(t){say('su-msg','The key works with this model. It replied: '+t.trim().slice(0,40))}).catch(function(e){say('su-msg','Not working: '+e.message)}).then(function(){btn.disabled=false})}
+function suBuild(btn){var key=$('#su-key').value.trim(),pass=norm($('#su-pass').value);if(!key||!pass){say('su-msg','Fill in the key and the passcode.');return}if(!/^[a-z0-9-]{6,}$/.test(pass)){say('su-msg','Use at least six letters or numbers for the passcode, no spaces.');return}
+  btn.disabled=true;Promise.all([lock(JSON.stringify({k:key,m:$('#su-model').value}),pass),fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('x');return r.text()})]).then(function(a){
+    var re=/var VAULT='[^']*';\/\*VAULT_SLOT\*\//;if(!re.test(a[1]))throw new Error('slot');down(a[1].replace(re,function(){return "var VAULT='"+a[0]+"';/*VAULT_SLOT*/"}),'index.html','text/html');
+    var link=location.href.split('#')[0]+'#'+pass;say('su-msg','Downloaded index.html with the key locked inside.');$('#su-out').innerHTML='<div class="note">Upload that index.html to the repository, replacing the old one. Then this is the link for Canvas:<br><code style="word-break:break-all">'+esc(link)+'</code></div>'}).catch(function(e){say('su-msg',e.message==='slot'?'This copy of the Studio is too old for setup. Upload the newest index.html first.':'Could not read this page. Open setup from the hosted address, not from a file on your computer.')}).then(function(){btn.disabled=false})}
+function boot(){var h=location.hash.slice(1),saved='';try{saved=localStorage.getItem('pf-pass')||''}catch(e){}
+  if(h==='setup'){setup();return Promise.resolve()}
+  if(!VAULT)return Promise.resolve();
+  return unlock(h).then(function(ok){return ok||unlock(saved)}).then(function(ok){if(ok&&h){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})}
+
+st=load();draw();preview(true);boot().then(function(){if(AION)redraw()});
 })();
 </script>
 </body>

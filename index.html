@@ -191,9 +191,9 @@ background:linear-gradient(180deg,var(--b0),var(--b1) 30%,var(--b0) 62%,var(--b1
 .sc:nth-of-type(even) .sc-fig::before{background:radial-gradient(closest-side,rgba(var(--a2r),.14),transparent 72%)}
 .panel{position:relative;width:min(100%,640px);border:1px solid var(--ln);border-radius:var(--radL);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:clamp(20px,2.6vw,34px);display:flex;flex-direction:column;gap:16px;box-shadow:0 40px 120px rgba(0,0,0,.5)}
 .row{--on:clamp(0,calc((var(--a) - var(--i,0)*.16)*3),1);opacity:var(--on);transform:translateY(calc((1 - var(--on))*18px))}
-.flow .row,.flow .panel,.flow .sc-tx{transition:opacity .7s ease,transform .7s cubic-bezier(.16,1,.3,1)}
+.flow .row,.flow .panel,.flow .sc-tx,.jflow .jr .row,.jflow .jr .sc-tx{transition:opacity .7s ease,transform .7s cubic-bezier(.16,1,.3,1)}
 .flow .row{transition-delay:calc(var(--i,0)*.09s)}
-.flow .sc-tx{opacity:var(--a);transform:translateY(calc((1 - var(--a))*26px))}
+.flow .sc-tx,.jflow .jr .sc-tx{opacity:var(--a);transform:translateY(calc((1 - var(--a))*26px))}
 .lab{font-family:var(--fm);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
 .who{font-family:var(--fd);font-size:clamp(20px,2vw,28px);color:#fff;line-height:1.2}
 .opt{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:14px;border:1px solid var(--ln);font-size:16px}
@@ -411,7 +411,11 @@ function setMode(){var rm=W.matchMedia&&W.matchMedia('(prefers-reduced-motion: r
   if(els.jr)els.jr.classList.toggle('pinned',mode.pin);if(els.gal)els.gal.classList.toggle('pinned',mode.pin&&els.cards.length>1);
   (els.scs||[]).forEach(function(s){s.classList.remove('in','live-sc');s.style.cssText='';s._c=false;if(mode.still){s.classList.add('in')}else if(!mode.pin){els.io.observe(s)}});
   if(els.track)els.track.style.cssText='';
-  fit();dirty=true}
+  fit();fitScenes();dirty=true}
+/* pinned scenes must fit one screen: shrink long ones, and if that is not enough, stack the journey instead */
+function fitScenes(){if(!els.jr||!mode.pin)return;var pin=els.jr.querySelector('.jr-pin'),avail=pin.clientHeight-200,worst=1;
+  els.scs.forEach(function(s){[].forEach.call(s.querySelectorAll('.sc-tx,.panel'),function(el){el.style.zoom='';var h=el.offsetHeight,z=h>avail?avail/h:1;if(z<1)el.style.zoom=z.toFixed(3);if(z<worst)worst=z})});
+  if(worst<.62){els.scs.forEach(function(s){[].forEach.call(s.querySelectorAll('.sc-tx,.panel'),function(el){el.style.zoom=''});els.io.observe(s)});els.jr.classList.remove('pinned');root.classList.add('jflow')}else root.classList.remove('jflow')}
 
 function fit(){var h=els.c&&els.c.querySelector('.hero h1');if(!h)return;h.style.fontSize='';var av=h.parentNode.clientWidth,w=h.scrollWidth;if(w>av+1){h.style.fontSize=(parseFloat(getComputedStyle(h).fontSize)*av/w*.985).toFixed(1)+'px'}}
 /* ---------- count up */
@@ -431,7 +435,7 @@ function frame(){
   if(els.shot){r=els.shot.getBoundingClientRect();els.shot.style.setProperty('--p',mode.still?1:ease(cl((vh*.95-r.top)/(vh*.55),0,1)).toFixed(3))}
   if(els.band){r=els.band.getBoundingClientRect();els.bandT.style.setProperty('--p',cl((vh-r.top)/(vh+r.height),0,1).toFixed(4))}
   if(els.big){r=els.big.getBoundingClientRect();els.big.style.setProperty('--p',mode.still?1:cl((vh-r.top)/(vh*.75),0,1).toFixed(3))}
-  if(els.jr&&mode.pin){r=els.jr.getBoundingClientRect();var K=els.scs.length,f=cl(-r.top/Math.max(1,r.height-vh),0,1)*K,cur=Math.min(K-1,Math.floor(f));
+  if(els.jr&&mode.pin&&els.jr.classList.contains('pinned')){r=els.jr.getBoundingClientRect();var K=els.scs.length,f=cl(-r.top/Math.max(1,r.height-vh),0,1)*K,cur=Math.min(K-1,Math.floor(f));
     els.scs.forEach(function(s,i){var t=f-i,e=i===0?1:ease(cl(t/.26,0,1)),x=i===K-1?0:ease(cl((t-.8)/.2,0,1)),on=(t>=0||i===0)&&(t<1||i===K-1),a=cl((t-.1)/.45,0,1);if(i===0&&t<0)a=cl((vh*.6-r.top)/(vh*.6),0,1);
       s.style.setProperty('--o',on?(e*(1-x)).toFixed(3):0);s.style.setProperty('--e',e.toFixed(3));s.style.setProperty('--x',x.toFixed(3));s.style.setProperty('--a',on?a.toFixed(3):0);s.classList.toggle('live-sc',on);
       if(on&&a>.35&&!s._c){s._c=true;qa2(s,'[data-n]').forEach(count)}if(!on)s._c=false});
@@ -526,7 +530,7 @@ function init(){
     if(els.dlg&&(e.target===els.dlg||(e.target.closest&&e.target.closest('.rd-x')))){els.dlg.close&&els.dlg.close()}});
   var src=D.getElementById('pf-data'),d0={};try{d0=JSON.parse(src.textContent)}catch(e){}
   render(d0);requestAnimationFrame(loop);
-  var refit=function(){fit();kick()};if(D.fonts){if(D.fonts.ready)D.fonts.ready.then(refit);if(D.fonts.addEventListener)D.fonts.addEventListener('loadingdone',refit)}W.addEventListener('load',refit)}
+  var refit=function(){fit();if(els.jr&&mode.pin&&!root.classList.contains('jflow'))fitScenes();kick()};if(D.fonts){if(D.fonts.ready)D.fonts.ready.then(refit);if(D.fonts.addEventListener)D.fonts.addEventListener('loadingdone',refit)}W.addEventListener('load',refit)}
 W.__pfRender=render;
 init();
 })();
